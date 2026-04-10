@@ -1,0 +1,21 @@
+# Robot Framework output
+results/
+output.xml
+log.html
+report.html
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+Senior QA Assignment April 2026.pdf

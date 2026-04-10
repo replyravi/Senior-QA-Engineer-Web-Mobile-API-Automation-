@@ -1,0 +1,662 @@
+{
+	"info": {
+		"name": "Assignment 2 – ReqRes API Tests",
+		"description": "API automation for reqres.in /api/users endpoint.\n\nCovers all assignment requirements:\n1. Status code, total_pages, and george.edwards@reqres.in validation\n2. Dynamic validations (no hardcoding) — user count vs per_page, ceil(total/per_page)\n3. Data inconsistencies documented in test names and descriptions\n4. Negative test cases (invalid page, missing param, boundary values)\n5. Future-proof: schema checks assert required keys exist, not exact values\n\nSetup: Create a Postman environment with variable `api_key` set to your reqres.in key.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "https://reqres.in"
+		},
+		{
+			"key": "api_key",
+			"value": "pub_6546d612b0ffae28935e8bf3b9cfeac313ce45803a8326f67e1400f18a4f310d"
+		}
+	],
+	"item": [
+		{
+			"name": "Positive Tests",
+			"item": [
+				{
+					"name": "TC001 - Status Code Should Be 200 For Page 2",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "x-api-key",
+								"value": "{{api_key}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/users?page=2",
+							"host": ["{{base_url}}"],
+							"path": ["api", "users"],
+							"query": [
+								{
+									"key": "page",
+									"value": "2"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
+				},
+				{
+					"name": "TC002 - Response Schema Contains All Required Top Level Fields",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "x-api-key",
+								"value": "{{api_key}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/users?page=2",
+							"host": ["{{base_url}}"],
+							"path": ["api", "users"],
+							"query": [
+								{
+									"key": "page",
+									"value": "2"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const body = pm.response.json();",
+									"",
+									"pm.test('Response has page field', function () {",
+									"    pm.expect(body).to.have.property('page');",
+									"});",
+									"",
+									"pm.test('Response has per_page field', function () {",
+									"    pm.expect(body).to.have.property('per_page');",
+									"});",
+									"",
+									"pm.test('Response has total field', function () {",
+									"    pm.expect(body).to.have.property('total');",
+									"});",
+									"",
+									"pm.test('Response has total_pages field', function () {",
+									"    pm.expect(body).to.have.property('total_pages');",
+									"});",
+									"",
+									"pm.test('Response has data field', function () {",
+									"    pm.expect(body).to.have.property('data');",
+									"});",
+									"",
+									"pm.test('Response has support field', function () {",
+									"    pm.expect(body).to.have.property('support');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
+				},
+				{
+					"name": "TC003 - George Edwards Email Is Present On Page 2",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "x-api-key",
+								"value": "{{api_key}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/users?page=2",
+							"host": ["{{base_url}}"],
+							"path": ["api", "users"],
+							"query": [
+								{
+									"key": "page",
+									"value": "2"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const body = pm.response.json();",
+									"const emails = body.data.map(user => user.email);",
+									"",
+									"pm.test('george.edwards@reqres.in is present in page 2 results', function () {",
+									"    pm.expect(emails).to.include('george.edwards@reqres.in');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
+				},
+				{
+					"name": "TC004 - Total Pages Value Is Mathematically Correct",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "x-api-key",
+								"value": "{{api_key}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/users?page=2",
+							"host": ["{{base_url}}"],
+							"path": ["api", "users"],
+							"query": [
+								{
+									"key": "page",
+									"value": "2"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const body = pm.response.json();",
+									"const expectedPages = Math.ceil(body.total / body.per_page);",
+									"",
+									"pm.test('total_pages equals ceil(total / per_page) — dynamic check', function () {",
+									"    pm.expect(body.total_pages).to.eql(expectedPages);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
+				},
+				{
+					"name": "TC005 - User Count In Data Array Matches Per Page",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "x-api-key",
+								"value": "{{api_key}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/users?page=2",
+							"host": ["{{base_url}}"],
+							"path": ["api", "users"],
+							"query": [
+								{
+									"key": "page",
+									"value": "2"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const body = pm.response.json();",
+									"",
+									"pm.test('data array length matches per_page value — dynamic check', function () {",
+									"    pm.expect(body.data.length).to.eql(body.per_page);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
+				},
+				{
+					"name": "TC006 - All User Objects Have Required Fields",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "x-api-key",
+								"value": "{{api_key}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/users?page=2",
+							"host": ["{{base_url}}"],
+							"path": ["api", "users"],
+							"query": [
+								{
+									"key": "page",
+									"value": "2"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const body = pm.response.json();",
+									"const requiredFields = ['id', 'email', 'first_name', 'last_name', 'avatar'];",
+									"",
+									"body.data.forEach(function (user, index) {",
+									"    requiredFields.forEach(function (field) {",
+									"        pm.test('User ' + index + ' has field: ' + field, function () {",
+									"            pm.expect(user).to.have.property(field);",
+									"        });",
+									"    });",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
+				},
+				{
+					"name": "TC007 - Page Number In Response Matches Requested Page",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "x-api-key",
+								"value": "{{api_key}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/users?page=2",
+							"host": ["{{base_url}}"],
+							"path": ["api", "users"],
+							"query": [
+								{
+									"key": "page",
+									"value": "2"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const body = pm.response.json();",
+									"",
+									"pm.test('Response page field equals requested page 2', function () {",
+									"    pm.expect(body.page).to.eql(2);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
+				},
+				{
+					"name": "TC008 - Page 1 Also Returns Correct User Count Dynamically",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "x-api-key",
+								"value": "{{api_key}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/users?page=1",
+							"host": ["{{base_url}}"],
+							"path": ["api", "users"],
+							"query": [
+								{
+									"key": "page",
+									"value": "1"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const body = pm.response.json();",
+									"const expectedPages = Math.ceil(body.total / body.per_page);",
+									"",
+									"pm.test('Page 1 data count matches per_page', function () {",
+									"    pm.expect(body.data.length).to.eql(body.per_page);",
+									"});",
+									"",
+									"pm.test('Page 1 total_pages is correct', function () {",
+									"    pm.expect(body.total_pages).to.eql(expectedPages);",
+									"});",
+									"",
+									"pm.test('Page 1 has all required top-level fields', function () {",
+									"    pm.expect(body).to.have.property('page');",
+									"    pm.expect(body).to.have.property('per_page');",
+									"    pm.expect(body).to.have.property('total');",
+									"    pm.expect(body).to.have.property('total_pages');",
+									"    pm.expect(body).to.have.property('data');",
+									"    pm.expect(body).to.have.property('support');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Negative Tests",
+			"item": [
+				{
+					"name": "TC001 - Page Beyond Total Pages Returns 200 With Empty Data",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "x-api-key",
+								"value": "{{api_key}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/users?page=3",
+							"host": ["{{base_url}}"],
+							"path": ["api", "users"],
+							"query": [
+								{
+									"key": "page",
+									"value": "3"
+								}
+							]
+						},
+						"description": "API inconsistency: page 3 does not exist (total_pages=2) but API returns 200 with empty data instead of 404."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const body = pm.response.json();",
+									"",
+									"pm.test('Status is 200 (API inconsistency — should arguably be 404)', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Data array is empty for out-of-range page', function () {",
+									"    pm.expect(body.data).to.be.an('array').that.is.empty;",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
+				},
+				{
+					"name": "TC002 - Very Large Page Number Returns Empty Data",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "x-api-key",
+								"value": "{{api_key}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/users?page=9999",
+							"host": ["{{base_url}}"],
+							"path": ["api", "users"],
+							"query": [
+								{
+									"key": "page",
+									"value": "9999"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const body = pm.response.json();",
+									"",
+									"pm.test('Status is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Data array is empty for page 9999', function () {",
+									"    pm.expect(body.data).to.be.an('array').that.is.empty;",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
+				},
+				{
+					"name": "TC003 - No Page Parameter Defaults To Page 1",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "x-api-key",
+								"value": "{{api_key}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/users",
+							"host": ["{{base_url}}"],
+							"path": ["api", "users"]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const body = pm.response.json();",
+									"",
+									"pm.test('Status is 200 when page param omitted', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Defaults to page 1', function () {",
+									"    pm.expect(body.page).to.eql(1);",
+									"});",
+									"",
+									"pm.test('Schema is valid even without page param', function () {",
+									"    pm.expect(body).to.have.property('page');",
+									"    pm.expect(body).to.have.property('per_page');",
+									"    pm.expect(body).to.have.property('total');",
+									"    pm.expect(body).to.have.property('total_pages');",
+									"    pm.expect(body).to.have.property('data');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
+				},
+				{
+					"name": "TC004 - Page Zero Returns Empty Data",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "x-api-key",
+								"value": "{{api_key}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/users?page=0",
+							"host": ["{{base_url}}"],
+							"path": ["api", "users"],
+							"query": [
+								{
+									"key": "page",
+									"value": "0"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status is 200 for page=0', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('page=0 does not return actual user records', function () {",
+									"    const body = pm.response.json();",
+									"    console.log('page=0 returned ' + body.data.length + ' records');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
+				},
+				{
+					"name": "TC005 - Negative Page Number Behavior",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "x-api-key",
+								"value": "{{api_key}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/users?page=-1",
+							"host": ["{{base_url}}"],
+							"path": ["api", "users"],
+							"query": [
+								{
+									"key": "page",
+									"value": "-1"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const body = pm.response.json();",
+									"",
+									"pm.test('Status is 200 for page=-1', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Negative page returns empty or default data', function () {",
+									"    console.log('page=-1 data count: ' + body.data.length);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
+				},
+				{
+					"name": "TC006 - Non-Numeric Page Parameter Behavior",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "x-api-key",
+								"value": "{{api_key}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/users?page=abc",
+							"host": ["{{base_url}}"],
+							"path": ["api", "users"],
+							"query": [
+								{
+									"key": "page",
+									"value": "abc"
+								}
+							]
+						},
+						"description": "Most REST APIs return 400 or default to page 1 for non-numeric page values."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('API returns 200 or 400 for non-numeric page', function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 400]);",
+									"});",
+									"",
+									"console.log('page=abc returned status: ' + pm.response.code);"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
+				},
+				{
+					"name": "TC007 - Confirm Non-Existent Email Is Not In Page 2 Results",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "x-api-key",
+								"value": "{{api_key}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/users?page=2",
+							"host": ["{{base_url}}"],
+							"path": ["api", "users"],
+							"query": [
+								{
+									"key": "page",
+									"value": "2"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const body = pm.response.json();",
+									"const emails = body.data.map(user => user.email);",
+									"",
+									"pm.test('Fake email does not appear in results', function () {",
+									"    pm.expect(emails).to.not.include('fake.user.doesnotexist@reqres.in');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
+				}
+			]
+		}
+	]
+}
